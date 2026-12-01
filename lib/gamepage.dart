@@ -138,7 +138,6 @@ class _GamePageState extends State<GamePage> with TickerProviderStateMixin {
   }
 
   List<Positioned> tubePositionedGenerate(bool isUpside) {
-    tubeContexts.clear();
     List<Positioned> tubes = List.generate(tubesUpsideDY.length, (index) {
       return Positioned(
           left: (index + 1) * tubeCdistance + tubesAnimation.value - tubeWidth,
@@ -193,6 +192,7 @@ class _GamePageState extends State<GamePage> with TickerProviderStateMixin {
     List<Widget> components = [FlappyBird.backgroundCity()];
 
     if (playing) {
+      tubeContexts.clear();
       upsideTubes = tubePositionedGenerate(true);
       downsideTubes = tubePositionedGenerate(false);
 
@@ -601,7 +601,7 @@ class Bird {
   }
 
   bool checkGroundOverlaps() {
-    Rect birdRect = FlappyBird.contextToRect(birdContext);
+    Rect birdRect = FlappyBird.contextToRect(birdContext, inset: 2);
 
     for (int i = 0; i < 2; i++) {
       Rect rect = FlappyBird.contextToRect(FlappyBird.groundContexts[i]);
@@ -618,7 +618,7 @@ class Bird {
 
   bool checkTubesOverlaps() {
     // print(heightController.value);
-    Rect birdRect = FlappyBird.contextToRect(birdContext);
+    Rect birdRect = FlappyBird.contextToRect(birdContext, inset: 2);
     // _GamePageState.upsideTubes[0].
 
     // print(_GamePageState.tubeContexts);

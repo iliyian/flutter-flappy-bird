@@ -61,19 +61,38 @@ class FlappyBird extends StatelessWidget {
 
   static bool gameovering = false, newBest = false;
 
-  static Rect contextToRect(BuildContext context) {
+  static Rect contextToRect(BuildContext context, {double inset = 0}) {
     RenderBox renderBox = context.findRenderObject() as RenderBox;
-    Offset offset = renderBox.localToGlobal(Offset.zero);
+    Size size = renderBox.size;
 
-    double left = offset.dx;
-    double top = offset.dy;
-    double width = renderBox.size.width;
-    double height = renderBox.size.height;
+    // The bird is wrapped in Transform.rotate, so localToGlobal(Offset.zero)
+    // is already rotated. Build the AABB from all four transformed corners
+    // instead of adding the unrotated size to a rotated origin.
+    Offset topLeft = renderBox.localToGlobal(Offset.zero);
+    Offset topRight = renderBox.localToGlobal(Offset(size.width, 0));
+    Offset bottomLeft = renderBox.localToGlobal(Offset(0, size.height));
+    Offset bottomRight =
+        renderBox.localToGlobal(Offset(size.width, size.height));
 
-    Rect rect =
-        Rect.fromPoints(Offset(left, top), Offset(left + width, top + height));
+    double left = min(
+      min(topLeft.dx, topRight.dx),
+      min(bottomLeft.dx, bottomRight.dx),
+    );
+    double top = min(
+      min(topLeft.dy, topRight.dy),
+      min(bottomLeft.dy, bottomRight.dy),
+    );
+    double right = max(
+      max(topLeft.dx, topRight.dx),
+      max(bottomLeft.dx, bottomRight.dx),
+    );
+    double bottom = max(
+      max(topLeft.dy, topRight.dy),
+      max(bottomLeft.dy, bottomRight.dy),
+    );
 
-    return rect;
+    Rect rect = Rect.fromLTRB(left, top, right, bottom);
+    return inset == 0 ? rect : rect.deflate(inset);
   }
 
   static String getBirdPath(int wing) {
