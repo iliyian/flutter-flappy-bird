@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'startpage.dart';
 import 'gamepage.dart';
@@ -57,43 +57,7 @@ class FlappyBird extends StatelessWidget {
 
   // static GlobalKey backgroundKey = GlobalKey();
   // static GlobalKey groundKey() => GlobalKey();
-  static List<BuildContext> groundContexts = [];
-
   static bool gameovering = false, newBest = false;
-
-  static Rect contextToRect(BuildContext context, {double inset = 0}) {
-    RenderBox renderBox = context.findRenderObject() as RenderBox;
-    Size size = renderBox.size;
-
-    // The bird is wrapped in Transform.rotate, so localToGlobal(Offset.zero)
-    // is already rotated. Build the AABB from all four transformed corners
-    // instead of adding the unrotated size to a rotated origin.
-    Offset topLeft = renderBox.localToGlobal(Offset.zero);
-    Offset topRight = renderBox.localToGlobal(Offset(size.width, 0));
-    Offset bottomLeft = renderBox.localToGlobal(Offset(0, size.height));
-    Offset bottomRight =
-        renderBox.localToGlobal(Offset(size.width, size.height));
-
-    double left = min(
-      min(topLeft.dx, topRight.dx),
-      min(bottomLeft.dx, bottomRight.dx),
-    );
-    double top = min(
-      min(topLeft.dy, topRight.dy),
-      min(bottomLeft.dy, bottomRight.dy),
-    );
-    double right = max(
-      max(topLeft.dx, topRight.dx),
-      max(bottomLeft.dx, bottomRight.dx),
-    );
-    double bottom = max(
-      max(topLeft.dy, topRight.dy),
-      max(bottomLeft.dy, bottomRight.dy),
-    );
-
-    Rect rect = Rect.fromLTRB(left, top, right, bottom);
-    return inset == 0 ? rect : rect.deflate(inset);
-  }
 
   static String getBirdPath(int wing) {
     return "assets/img/$birdColor-${birdWings[wing]}-bird.png";
@@ -115,31 +79,22 @@ class FlappyBird extends StatelessWidget {
   }
 
   static List<Positioned> ground() {
-    List<Positioned> grounds = List.generate(
+    return List.generate(
         2,
         (i) => Positioned(
               left: groundAnimation.value + i * FlappyBird.width,
               bottom: 0,
               child: Hero(
-                // key: groundKey(),
                 tag: "ground$i",
-                child: Builder(builder: (context) {
-                  if (groundContexts.length >= 2) {
-                    groundContexts[i] = context;
-                  } else {
-                    groundContexts.add(context);
-                  }
-                  return SizedBox(
-                    width: FlappyBird.width,
-                    child: Image.asset(
-                      "assets/img/ground.png",
-                      fit: BoxFit.fitWidth,
-                    ),
-                  );
-                }),
+                child: SizedBox(
+                  width: FlappyBird.width,
+                  child: Image.asset(
+                    "assets/img/ground.png",
+                    fit: BoxFit.fitWidth,
+                  ),
+                ),
               ),
             ));
-    return grounds;
   }
 
   static void incScore() {
@@ -152,7 +107,12 @@ class FlappyBird extends StatelessWidget {
     prefs.setInt("score", score);
   }
 
+  static bool _groundInitialized = false;
+
   static void initGround(TickerProvider tickerProvider) {
+    if (_groundInitialized) {
+      groundController.dispose();
+    }
     groundController = AnimationController(
       duration: Duration(seconds: 2),
       vsync: tickerProvider,
@@ -160,35 +120,37 @@ class FlappyBird extends StatelessWidget {
     groundAnimation = Tween<double>(begin: 0, end: -FlappyBird.width)
         .animate(groundController);
     groundController.repeat();
+    _groundInitialized = true;
   }
 
-  AspectRatio mainWrap(Widget? main) {
-    return AspectRatio(
-      aspectRatio: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-            color: backgroundScene == "day" ? Colors.white : Colors.black),
-        child: Center(
-            child: Container(
-          height: 720,
-          width: 360,
-          decoration: BoxDecoration(
-            border: Border.all(
-              width: 3,
-              color: Colors.teal,
-              strokeAlign: BorderSide.strokeAlignOutside,
+  Widget mainWrap(Widget? main) {
+    return ColoredBox(
+      color: backgroundScene == "day" ? Colors.white : Colors.black,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: Container(
+            height: 720,
+            width: 360,
+            decoration: BoxDecoration(
+              border: Border.all(
+                width: 3,
+                color: Colors.teal,
+                strokeAlign: BorderSide.strokeAlignOutside,
+              ),
+              borderRadius: BorderRadius.circular(15),
             ),
-            borderRadius: BorderRadius.circular(15),
+            clipBehavior: Clip.hardEdge,
+            child: ClipRRect(child: main),
           ),
-          clipBehavior: Clip.hardEdge,
-          child: ClipRRect(child: main),
-        )),
+        ),
       ),
     );
   }
 
   void dispose() {
     groundController.dispose();
+    music.dispose();
   }
 
   @override

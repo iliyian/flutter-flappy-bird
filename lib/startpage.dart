@@ -1,6 +1,8 @@
 import 'package:flappy_bird/main.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'game/game_assets.dart';
 
 class StartPage extends StatefulWidget {
   StartPage({super.key});
@@ -21,7 +23,8 @@ class _StartPageState extends State<StartPage> with TickerProviderStateMixin {
       isPlayButtonTapped = false,
       isRankButtonTapped = false;
 
-  final Uri rateUrl = Uri.parse("https://github.com/iliyian/flutter-flappy-bird");
+  final Uri rateUrl =
+      Uri.parse("https://github.com/iliyian/flutter-flappy-bird");
 
   late List<GlobalKey> groundKeys;
 
@@ -33,6 +36,10 @@ class _StartPageState extends State<StartPage> with TickerProviderStateMixin {
 
     FlappyBird.initGround(this);
     initLogoBird();
+
+    // Decode the game sprites while the player is still on the start screen,
+    // so the first tap does not show a loading spinner.
+    GameAssets.load(scene: backgroundScene, birdColor: birdColor);
 
     buttonTapController =
         AnimationController(vsync: this, duration: Duration(milliseconds: 100));
@@ -63,6 +70,7 @@ class _StartPageState extends State<StartPage> with TickerProviderStateMixin {
   void dispose() {
     logoBirdFloatController.dispose();
     logoBirdWingController.dispose();
+    buttonTapController.dispose();
     super.dispose();
   }
 
@@ -120,7 +128,6 @@ class _StartPageState extends State<StartPage> with TickerProviderStateMixin {
       left: 20,
       child: GestureDetector(
         onTap: () {
-          print("Tap play button ");
           FlappyBird.gameovering = false;
 
           isPlayButtonTapped = true;
@@ -145,8 +152,6 @@ class _StartPageState extends State<StartPage> with TickerProviderStateMixin {
       right: 20,
       child: GestureDetector(
         onTap: () {
-          print("Tap rank button ");
-
           isRankButtonTapped = true;
           buttonTremble(() {
             isRankButtonTapped = false;
@@ -165,8 +170,6 @@ class _StartPageState extends State<StartPage> with TickerProviderStateMixin {
       bottom: 300 - (isRateButtonTapped ? 5 : 0),
       child: GestureDetector(
         onTap: () {
-          print("Tap rate button ");
-
           isRateButtonTapped = true;
           buttonTremble(() {
             isRateButtonTapped = false;
